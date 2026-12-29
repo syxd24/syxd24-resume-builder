@@ -17,6 +17,7 @@ export type ResumeRendererProps = Readonly<{
   pageLimit?: number;
   assetUrls?: ResumeAssetUrls;
   className?: string;
+  ats?: boolean;
 }>;
 
 type RendererVariables = CSSProperties & Record<`--${string}`, string | number>;
@@ -148,10 +149,10 @@ function iconForDetail(kind: PersonalDetailKind): ContactIconName {
   }
 }
 
-function Header({ document, design, assetUrls }: Pick<ResumeRendererProps, "document" | "design" | "assetUrls">) {
+function Header({ document, design, assetUrls, ats }: Pick<ResumeRendererProps, "document" | "design" | "assetUrls" | "ats">) {
   const personal = document.personal;
   const photoUrl = personal.photo?.storagePath ? assetUrls?.[personal.photo.storagePath] : undefined;
-  const icon = (value: ContactIconName) => design.header.showIcons && design.links.showIcons ? value : undefined;
+  const icon = (value: ContactIconName) => !ats && design.header.showIcons && design.links.showIcons ? value : undefined;
   const contacts: ReactNode[] = [];
 
   if (personal.email) contacts.push(<ContactItem key="email" kind="email" icon={icon("email")} href={emailHref(personal.email)}>{personal.email}</ContactItem>);
@@ -161,7 +162,7 @@ function Header({ document, design, assetUrls }: Pick<ResumeRendererProps, "docu
   if (personal.website) contacts.push(<ContactItem key="website" kind="website" icon={icon("website")} href={personal.website}>{personal.website.replace(/^https?:\/\//, "")}</ContactItem>);
   for (const link of personal.links.filter((item) => item.visible && item.url)) {
     const linkIcon = iconForLink(link.label, link.url);
-    contacts.push(<ContactItem key={link.id} kind={linkIcon} icon={icon(linkIcon)} href={link.url}>{link.label || link.url}</ContactItem>);
+    contacts.push(<ContactItem key={link.id} kind={linkIcon} icon={icon(linkIcon)} href={link.url}>{ats && linkIcon === "linkedin" ? link.url : link.label || link.url}</ContactItem>);
   }
   for (const detail of personal.details.filter((item) => item.visible && item.value.trim())) {
     const label = detail.label.trim();
@@ -172,7 +173,7 @@ function Header({ document, design, assetUrls }: Pick<ResumeRendererProps, "docu
     );
   }
 
-  const photo = design.photo.visible && photoUrl ? (
+  const photo = !ats && design.photo.visible && photoUrl ? (
     <div className={styles.photoFrame} data-photo-shape={design.photo.shape}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={photoUrl} alt={personal.photo?.alt || `${personal.fullName || "Resume"} profile`} />
@@ -181,19 +182,21 @@ function Header({ document, design, assetUrls }: Pick<ResumeRendererProps, "docu
 
   const text = (
     <div className={styles.headerText}>
-      {design.header.nameFirst ? <h1>{personal.fullName || "Your Name"}</h1> : null}
+      {(ats || design.header.nameFirst) ? <h1>{personal.fullName || "Your Name"}</h1> : null}
       {personal.jobTitle ? <p className={styles.jobTitle}>{personal.jobTitle}</p> : null}
-      {!design.header.nameFirst ? <h1>{personal.fullName || "Your Name"}</h1> : null}
-      {contacts.length ? <div className={styles.contacts} data-arrangement={design.header.detailsArrangement}>{contacts}</div> : null}
+      {!ats && !design.header.nameFirst ? <h1>{personal.fullName || "Your Name"}</h1> : null}
+      {contacts.length ? <div className={styles.contacts} data-arrangement={ats ? "inline-wrap" : design.header.detailsArrangement}>
+        {ats ? contacts.map((contact, index) => <span key={index}>{index > 0 ? " | " : ""}{contact}</span>) : contacts}
+      </div> : null}
     </div>
   );
 
   return (
-    <header className={styles.header} data-alignment={design.header.alignment} data-photo-placement={design.photo.placement}>
+    <header className={styles.header} data-alignment={ats ? "left" : design.header.alignment} data-photo-placement={design.photo.placement}>
       {photo && design.photo.placement !== "right" ? photo : null}
       {text}
       {photo && design.photo.placement === "right" ? photo : null}
-      {design.header.lineStyle !== "none" ? <div className={styles.headerLine} data-line-style={design.header.lineStyle} aria-hidden="true" /> : null}
+      {!ats && design.header.lineStyle !== "none" ? <div className={styles.headerLine} data-line-style={design.header.lineStyle} aria-hidden="true" /> : null}
     </header>
   );
 }
@@ -209,8 +212,8 @@ function Footer({ document, design, pageNumber }: Pick<ResumeRendererProps, "doc
   );
 }
 
-function SectionLayout({ sections, design, assetUrls }: { sections: ResumeSection[]; design: ResumeDesign; assetUrls?: ResumeAssetUrls }) {
-  if (design.layout.mode === "one-column") {
+function SectionLayout({ sections, design, assetUrls, ats }: { sections: ResumeSection[]; design: ResumeDesign; assetUrls?: ResumeAssetUrls; ats?: boolean }) {
+  if (ats || design.layout.mode === "one-column") {
     return <main className={styles.singleColumn}>{sections.map((section, index) => <SectionRenderer key={`${section.id}-${index}`} section={section} design={design} assetUrls={assetUrls} />)}</main>;
   }
 
@@ -226,15 +229,16 @@ function SectionLayout({ sections, design, assetUrls }: { sections: ResumeSectio
   );
 }
 
-export function ResumeRenderer({ document, design, pageFormat, mode = "editor", pageLimit, assetUrls, className }: ResumeRendererProps) {
+export function ResumeRenderer({ document, design, pageFormat, mode = "editor", pageLimit, assetUrls, className, ats = false }: ResumeRendererProps) {
   const format = pageFormat ?? design.document.pageFormat;
   const sections = document.sections.filter((section) => section.visible);
-  const pages = paginateResume({ ...document, sections }, design, format);
+  const pages = ats ? [{ number: 1, showHeader: true, sections }] : paginateResume({ ...document, sections }, design, format);
   const visiblePages = pageLimit === undefined ? pages : pages.slice(0, Math.max(0, pageLimit));
   return (
     <div
       className={`${styles.renderer} ${className ?? ""}`}
       data-render-mode={mode}
+      data-ats-export={ats ? "true" : undefined}
       data-page-format={format}
       data-link-underline={design.links.underline ? "true" : "false"}
       data-accent-name={design.colors.accentTargets.name ? "true" : "false"}
@@ -242,12 +246,12 @@ export function ResumeRenderer({ document, design, pageFormat, mode = "editor", 
       data-photo-grayscale={design.photo.grayscale ? "true" : "false"}
       style={rendererVariables(design, format)}
     >
-      {mode === "print" ? <style>{`@page { size: ${format === "A4" ? "A4" : "Letter"}; margin: 0; }`}</style> : null}
+      {mode === "print" ? <style>{`@page { size: ${format === "A4" ? "A4" : "Letter"}; margin: ${ats ? "14mm" : "0"}; }`}</style> : null}
       {visiblePages.map((page) => (
         <article className={styles.page} data-resume-page={page.number} key={page.number}>
-          {page.showHeader ? <Header document={document} design={design} assetUrls={assetUrls} /> : null}
-          <SectionLayout sections={page.sections} design={design} assetUrls={assetUrls} />
-          <Footer document={document} design={design} pageNumber={page.number} />
+          {page.showHeader ? <Header document={document} design={design} assetUrls={assetUrls} ats={ats} /> : null}
+          <SectionLayout sections={page.sections} design={design} assetUrls={assetUrls} ats={ats} />
+          {!ats ? <Footer document={document} design={design} pageNumber={page.number} /> : null}
         </article>
       ))}
     </div>

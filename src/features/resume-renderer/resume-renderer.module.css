@@ -198,7 +198,8 @@
 .entrySecondary { display: inline; overflow-wrap: anywhere; }
 .entryPrimary { font-size: var(--resume-entry-size); font-weight: 700; line-height: 1.14; }
 .entrySecondary { color: var(--resume-secondary-color); font-style: italic; font-weight: 450; }
-.entrySecondary::before { content: ", "; color: var(--resume-body-color); font-style: normal; }
+.entrySeparator { color: var(--resume-body-color); font-style: normal; }
+.languageSeparator { display: none !important; }
 .entryMetadata { flex: 0 0 auto; max-width: 46%; color: var(--resume-secondary-color); font-size: calc(var(--resume-base-size) - 1.15pt); line-height: 1.15; text-align: right; white-space: nowrap; }
 .entryHeader[data-metadata-align="left"] .entryMetadata { max-width: none; text-align: left; }
 .entryDescription { margin-top: .65mm; margin-left: var(--resume-description-indent); }
@@ -301,3 +302,158 @@
   .page:last-child { break-after: auto; }
   .page + .page { margin-top: 0; }
 }
+
+
+/* Keep the header, document sections and footer in their semantic paint order.
+   Positioned headers were previously emitted after the unpositioned body. */
+.renderer[data-render-mode="print"] .header,
+.renderer[data-render-mode="print"] .singleColumn,
+.renderer[data-render-mode="print"] .columnLayout,
+.renderer[data-render-mode="print"] .footer {
+  position: relative;
+  z-index: 0;
+}
+.renderer[data-render-mode="print"] .header h1 {
+  letter-spacing: normal;
+  word-spacing: .1em;
+}
+
+/* ATS export: reuse semantic sections and original visible content, but let
+   Chromium paginate normal document flow instead of fixed-height visual pages. */
+.renderer[data-ats-export="true"] {
+  width: auto;
+  font-family: var(--font-roboto), Arial, "Liberation Sans", sans-serif;
+  font-size: 11pt;
+  line-height: 1.35;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  letter-spacing: normal;
+  word-spacing: .09em;
+  text-rendering: auto;
+  color: #171717;
+}
+.renderer[data-ats-export="true"] .page {
+  position: static;
+  display: block;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  background: white;
+}
+.renderer[data-ats-export="true"] .header {
+  position: static;
+  display: block;
+  margin: 0 0 5mm;
+  padding: 0;
+  background: white;
+  text-align: left;
+}
+.renderer[data-ats-export="true"] .header h1 {
+  font-family: inherit;
+  font-size: 25pt;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: normal;
+  word-spacing: .12em;
+  color: #244e64;
+}
+.renderer[data-ats-export="true"] .jobTitle {
+  font-size: 12pt;
+  color: #171717;
+}
+.renderer[data-ats-export="true"] .contacts {
+  display: block;
+  margin-top: 2mm;
+  font-size: 10.5pt;
+  line-height: 1.35;
+  color: #171717;
+}
+.renderer[data-ats-export="true"] .contactItem,
+.renderer[data-ats-export="true"] .contactText {
+  display: inline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.renderer[data-ats-export="true"] .contactLabel { margin-right: 0; }
+.renderer[data-ats-export="true"] .singleColumn {
+  display: block;
+  position: static;
+}
+.renderer[data-ats-export="true"] .section + .section { margin-top: 5mm; }
+.renderer[data-ats-export="true"] .sectionHeading {
+  display: block;
+  margin-bottom: 2mm;
+  padding: 0 0 1mm;
+  border-bottom: .6pt solid #244e64;
+  background: transparent;
+  color: #244e64;
+  text-align: left;
+  break-after: avoid;
+}
+.renderer[data-ats-export="true"] .sectionHeading h2 {
+  font-size: 12.5pt;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: normal;
+  word-spacing: .08em;
+}
+.renderer[data-ats-export="true"] .sectionIcon,
+.renderer[data-ats-export="true"] .headingRule,
+.renderer[data-ats-export="true"] .levelWrap,
+.renderer[data-ats-export="true"] .certificateMarker { display: none; }
+.renderer[data-ats-export="true"] .entries,
+.renderer[data-ats-export="true"] .compactEntries,
+.renderer[data-ats-export="true"] .competencies,
+.renderer[data-ats-export="true"] .certificateRows,
+.renderer[data-ats-export="true"] .referenceGrid {
+  display: block;
+}
+.renderer[data-ats-export="true"] .entries > * + *,
+.renderer[data-ats-export="true"] .compactEntries > * + *,
+.renderer[data-ats-export="true"] .referenceGrid > * + * { margin-top: 2mm; }
+.renderer[data-ats-export="true"] .entryHeader {
+  display: block;
+  break-after: avoid;
+}
+.renderer[data-ats-export="true"] .entryPrimary,
+.renderer[data-ats-export="true"] .entrySecondary {
+  font-size: 11.5pt;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1.35;
+  color: #171717;
+  word-spacing: .1em;
+}
+.renderer[data-ats-export="true"] .entryMetadata {
+  display: block;
+  width: auto;
+  max-width: none;
+  text-align: left;
+  white-space: normal;
+  font-size: 10.5pt;
+  line-height: 1.35;
+  color: #333;
+}
+.renderer[data-ats-export="true"] .entry { break-inside: auto; }
+.renderer[data-ats-export="true"] .entryDescription { margin: .7mm 0 0; }
+.renderer[data-ats-export="true"] .richText p { margin-bottom: 1.25mm; }
+.renderer[data-ats-export="true"] .richText li + li { margin-top: .55mm; }
+.renderer[data-ats-export="true"] .competencyText {
+  line-height: 1.35;
+}
+.renderer[data-ats-export="true"] .competencies[data-competency-kind="languages"] .competencyText strong,
+.renderer[data-ats-export="true"] .competencies[data-competency-kind="languages"] .competencyText span {
+  display: inline;
+  font-size: inherit;
+  margin: 0;
+}
+.renderer[data-ats-export="true"] .languageSeparator { display: inline !important; }
+.renderer[data-ats-export="true"] .certificateRow { display: block; }
+.renderer[data-ats-export="true"] .certificateDate { display: block; white-space: normal; }
+.renderer[data-ats-export="true"] .interests { display: block; }
+.renderer[data-ats-export="true"] .interests li { display: block; }
+.renderer[data-ats-export="true"] .interests li span::before { content: " - "; }
+.renderer[data-ats-export="true"] .referenceContacts { display: block; }
+.renderer[data-ats-export="true"] .referenceContacts > * { display: block; }

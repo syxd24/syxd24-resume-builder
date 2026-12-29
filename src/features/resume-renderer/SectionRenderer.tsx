@@ -37,7 +37,7 @@ function EntryHeader({ primary, secondary, metadata, design }: EntryHeaderProps)
     <div className={styles.entryHeader} data-metadata-align={design.entries.metadataAlign}>
       <div className={styles.entryTitles}>
         <div className={styles.entryPrimary}>{primary}</div>
-        {secondary ? <div className={styles.entrySecondary}>{secondary}</div> : null}
+        {secondary ? <div className={styles.entrySecondary}><span className={styles.entrySeparator}>, </span>{secondary}</div> : null}
       </div>
       {metadata ? <div className={styles.entryMetadata}>{metadata}</div> : null}
     </div>
@@ -152,7 +152,7 @@ function LanguagesSection({ section, design }: SectionRendererProps & { section:
             <div className={styles.competency} key={entry.id}>
               <div className={styles.competencyText}>
                 <strong>{entry.name}</strong>
-                {detail ? <span>{detail}</span> : null}
+                {detail ? <span><span className={styles.languageSeparator}>: </span>{detail}</span> : null}
               </div>
               {display === "level" && entry.level !== undefined ? (
                 <div className={styles.levelWrap} aria-label={`${entry.name}: ${entry.level}%`}>

@@ -13,7 +13,8 @@ export async function GET(request: Request, context: { params: Promise<{ resumeI
     const id = resumeIdSchema.parse((await context.params).resumeId);
     const resume = await getResumeRepository().get(id);
     if (!resume) throw new ResumeNotFoundError(id);
-    const pdf = await renderResumePdf(resume, new URL(request.url).origin);
+    const url = new URL(request.url);
+    const pdf = await renderResumePdf(resume, url.origin, url.searchParams.get("format") === "ats" ? "ats" : "visual");
     const body = Uint8Array.from(pdf.bytes).buffer as ArrayBuffer;
     return new NextResponse(body, {
       headers: {

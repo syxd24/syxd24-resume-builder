@@ -14,7 +14,7 @@ function safeFilename(title: string): string {
   return `${value || "resume"}.pdf`;
 }
 
-export async function renderResumePdf(resume: ResumeRecord, appOrigin: string): Promise<ResumePdf> {
+export async function renderResumePdf(resume: ResumeRecord, appOrigin: string, format: "visual" | "ats" = "visual"): Promise<ResumePdf> {
   const env = getServerEnv();
   const serverless = process.env.VERCEL === "1" || Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);
   const executablePath = serverless
@@ -34,6 +34,7 @@ export async function renderResumePdf(resume: ResumeRecord, appOrigin: string): 
       });
     }
     const url = new URL(`/resumes/${resume.id}/print`, appOrigin);
+    if (format === "ats") url.searchParams.set("format", "ats");
     const response = await page.goto(url.href, { waitUntil: "networkidle", timeout: 30_000 });
     if (!response?.ok()) throw new Error(`Print page returned ${response?.status() ?? "no response"}.`);
     await page.waitForSelector('[data-print-ready="true"]', { state: "attached", timeout: 10_000 });
@@ -48,7 +49,7 @@ export async function renderResumePdf(resume: ResumeRecord, appOrigin: string): 
       outline: true,
       margin: { top: "0", right: "0", bottom: "0", left: "0" },
     });
-    return { bytes, filename: safeFilename(resume.title), contentType: "application/pdf" };
+    return { bytes, filename: safeFilename(format === "ats" ? `${resume.title}_ATS` : resume.title), contentType: "application/pdf" };
   } finally {
     await browser.close();
   }

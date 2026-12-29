@@ -417,3 +417,34 @@ test("generated PDFs have selectable source text, links in the source tree, and 
   const stressInfo = await inspectPdf(stressPath);
   expect(stressInfo.pages).toBe(previewPages);
 });
+
+
+test("generated PDFs in ATS mode expose name, links, job metadata and sections in reading order", async ({ page }) => {
+  mkdirSync(outputDir, { recursive: true });
+  await page.goto("/__qa/visual-pdf?view=golden-ats-print");
+  await expect(page.locator('[data-ats-export="true"]')).toBeVisible();
+  await makeStable(page);
+  await page.emulateMedia({ media: "print" });
+  const pdfPath = path.join(outputDir, "golden-ats.pdf");
+  await page.pdf({ path: pdfPath, printBackground: true, preferCSSPageSize: true, displayHeaderFooter: false, tagged: true });
+  const parsed = await pdfjs.getDocument(new Uint8Array(readFileSync(pdfPath)));
+  const allText: string[] = [];
+  for (let i = 1; i <= parsed.numPages; i++) {
+    const pageText = await (await parsed.getPage(i)).getTextContent();
+    allText.push(pageText.items.map((item) => item.str ?? "").join(" "));
+  }
+  const text = allText.join(" ").replace(/\s+/g, " ").trim();
+  expect(text.startsWith("Alex Morgan")).toBe(true);
+  expect(text).toContain("https://www.linkedin.com/in/example");
+  expect(text).toContain("Junior Software Developer");
+  expect(text).toContain("Example Technology");
+  expect(text).toContain("Bachelor of Information Technology");
+  expect(text).toContain("English: Fluent");
+  expect(text).toContain("Applied AI Development");
+  expect(text.indexOf("Alex Morgan")).toBeLessThan(text.indexOf("SUMMARY"));
+  expect(text.indexOf("SUMMARY")).toBeLessThan(text.indexOf("PROFESSIONAL EXPERIENCE"));
+  const firstPage = await inspectPdf(pdfPath);
+  expect(firstPage.width).toBeCloseTo(595, 0);
+  expect(firstPage.height).toBeCloseTo(842, 0);
+  expect(firstPage.links).toContain("https://www.linkedin.com/in/example");
+});

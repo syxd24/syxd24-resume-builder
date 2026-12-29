@@ -223,7 +223,7 @@ export function ResumeEditor({
     setDocument((current) => ({ ...current, personal: { ...current.personal, photo: { storagePath: payload.storagePath, alt: `${current.personal.fullName || "Resume"} profile` } } }));
   };
 
-  const download = async () => {
+  const download = async (format: "visual" | "ats" = "visual") => {
     if (previewMode) {
       window.print();
       return;
@@ -232,7 +232,7 @@ export function ResumeEditor({
     setActionError(undefined);
     try {
       if (!(await autosave.flush())) throw new Error("Save your pending changes before downloading the PDF.");
-      const response = await fetch(`/api/resumes/${initialResume.id}/export`, { headers: { Accept: "application/pdf" } });
+      const response = await fetch(`/api/resumes/${initialResume.id}/export${format === "ats" ? "?format=ats" : ""}`, { headers: { Accept: "application/pdf" } });
       if (!response.ok) throw await responseError(response, "The PDF could not be generated.");
       const blob = await response.blob();
       const disposition = response.headers.get("content-disposition") ?? "";
@@ -334,6 +334,7 @@ export function ResumeEditor({
           {!previewMode ? <div className={styles.menuWrap}>
             <button type="button" className={styles.menuButton} aria-label="Resume actions" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>&#8230;</button>
             {menuOpen ? <div className={styles.menu} role="menu">
+              <button type="button" role="menuitem" disabled={downloading} onClick={() => runAction(() => download("ats"))}>Download ATS-friendly PDF</button>
               <button type="button" role="menuitem" onClick={() => runAction(duplicateForJob)}>Create job-specific copy</button>
               <button type="button" role="menuitem" onClick={() => runAction(duplicate)}>Duplicate</button>
               <button type="button" role="menuitem" className={styles.danger} onClick={() => runAction(remove)}>Delete</button>

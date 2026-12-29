@@ -73,6 +73,7 @@ export default async function VisualPdfQaPage({
 
   const stress = view.startsWith("stress");
   const print = view.endsWith("print");
+  const ats = view.includes("-ats-");
   if (!stress && !view.startsWith("golden")) notFound();
 
   const fixtureVariant = stress
@@ -92,12 +93,13 @@ export default async function VisualPdfQaPage({
     <main
       data-qa-ready="true"
       data-qa-view={view}
-      style={{ minHeight: "100vh", padding: print ? 0 : "32px", background: print ? "white" : "#e9e6e3" }}
+      style={{ minHeight: ats ? "auto" : "100vh", padding: print ? 0 : "32px", background: print ? "white" : "#e9e6e3" }}
     >
       <ResumeRenderer
         document={stress ? stressDocument() : document}
         design={renderDesign}
         mode={print ? "print" : "editor"}
+        ats={ats}
       />
     </main>
   );
